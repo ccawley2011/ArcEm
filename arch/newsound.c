@@ -448,7 +448,7 @@ static void Sound_DoMix(void)
     return;
   /* Get host buffer params */
   out = Sound_GetHostBuffer(&destavail);
-  if(destavail)
+  if(out && destavail)
   {
     /* Mix into host buffer */
     size_t remain = Sound_Mix(out,destavail);

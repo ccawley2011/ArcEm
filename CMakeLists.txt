@@ -76,6 +76,12 @@ set(ARCEM_X_SOURCES
 	X/sound.c
 	X/true.c
 )
+set(ARCEM_3DS_SOURCES
+	3ds/ControlPane.c
+	3ds/DispKbd.c
+	3ds/filecalls.c
+	3ds/sound.c
+)
 set(ARCEM_MACOSX_SOURCES
 	macosx/ArcemController.h
 	macosx/ArcemController.m
@@ -124,13 +130,15 @@ if(WIN32)
 	set(DEFAULT_SYSTEM "win")
 elseif(APPLE)
 	set(DEFAULT_SYSTEM "macosx")
+elseif(NINTENDO_3DS)
+	set(DEFAULT_SYSTEM "3ds")
 elseif(UNIX AND NOT HAIKU)
 	set(DEFAULT_SYSTEM "X")
 else()
 	set(DEFAULT_SYSTEM "SDL2")
 endif()
-set(SYSTEM ${DEFAULT_SYSTEM} CACHE STRING "System to compile for. Options: X SDL3 SDL2 SDL1 macosx win")
-set_property(CACHE SYSTEM PROPERTY STRINGS X SDL3 SDL2 SDL1 macosx win)
+set(SYSTEM ${DEFAULT_SYSTEM} CACHE STRING "System to compile for. Options: X SDL3 SDL2 SDL1 3ds macosx win")
+set_property(CACHE SYSTEM PROPERTY STRINGS X SDL3 SDL2 SDL1 3ds macosx win)
 
 if(${SYSTEM} MATCHES "^(SDL[123])$")
 	add_executable(arcem WIN32 ${ARCEM_SOURCES} ${ARCEM_ARCH_SOURCES} ${ARCEM_SDL_SOURCES} ${ARCEM_EXTNROM_MODULES})
@@ -166,6 +174,16 @@ elseif(${SYSTEM} STREQUAL "X")
 	target_link_libraries(arcem PRIVATE ${X11_LIBRARIES})
 
 	option(SOUND_SUPPORT "Build with sound support" OFF)
+	if(SOUND_SUPPORT)
+		target_compile_definitions(arcem PRIVATE SOUND_SUPPORT)
+	endif()
+elseif(${SYSTEM} STREQUAL "3ds")
+	add_executable(arcem ${ARCEM_SOURCES} ${ARCEM_ARCH_SOURCES} ${ARCEM_3DS_SOURCES} ${ARCEM_EXTNROM_MODULES})
+	target_compile_definitions(arcem PRIVATE SYSTEM_3ds)
+
+	target_link_libraries(arcem PRIVATE citro2d citro3d)
+
+	option(SOUND_SUPPORT "Build with sound support" ON)
 	if(SOUND_SUPPORT)
 		target_compile_definitions(arcem PRIVATE SOUND_SUPPORT)
 	endif()
@@ -247,6 +265,19 @@ elseif(APPLE)
 
 	set(CPACK_GENERATOR "DragNDrop")
 	include(CPack)
+elseif(NINTENDO_3DS)
+	file(COPY ${ARCEM_EXTNROM_MODULES} DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/romfs/extnrom)
+	set_target_properties(arcem PROPERTIES OUTPUT_NAME "ArcEm")
+	ctr_generate_smdh(ArcEm.smdh
+		NAME "ArcEm"
+		DESCRIPTION "Archimedes Emulator"
+		AUTHOR "The ArcEm Developers"
+		ICON "${CMAKE_CURRENT_SOURCE_DIR}/3ds/icon.png"
+	)
+	ctr_create_3dsx(arcem
+		SMDH ArcEm.smdh
+		ROMFS "${CMAKE_CURRENT_BINARY_DIR}/romfs"
+	)
 endif()
 
 option(EXTNROM_SUPPORT "Build with Extension ROM support" ON)
@@ -286,6 +317,7 @@ source_group(src FILES ${ARCEM_SOURCES})
 source_group(src\\arch FILES ${ARCEM_ARCH_SOURCES})
 source_group(src\\X FILES ${ARCEM_X_SOURCES})
 source_group(src\\SDL FILES ${ARCEM_SDL_SOURCES})
+source_group(src\\3ds FILES ${ARCEM_3DS_SOURCES})
 source_group(src\\macosx FILES ${ARCEM_MACOSX_SOURCES})
 source_group(src\\macosx FILES ${ARCEM_MACOSX_RESOURCES})
 source_group(src\\vc FILES ${ARCEM_VC_SOURCES})
